@@ -29,19 +29,26 @@ import java.util.Locale
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import android.view.View
+import android.widget.ImageButton
+import com.aibima.browser.data.LinkRepository
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var swipeRefreshLayout: SwipeRefreshLayout
     private lateinit var translateService: TranslateService
+    private lateinit var linkRepository: LinkRepository
+    private lateinit var btnLinks: ImageButton
     private var textToSpeech: TextToSpeech? = null
     private var isTranslateScriptInjected = false
+    private var currentUrl: String = ""
+    private var currentTitle: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         translateService = TranslateService(this)
+        linkRepository = LinkRepository(this)
 
         textToSpeech = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -51,15 +58,21 @@ class MainActivity : AppCompatActivity() {
 
         webView = findViewById(R.id.webView)
         swipeRefreshLayout = findViewById(R.id.swipeRefresh)
+        btnLinks = findViewById(R.id.btnLinks)
 
         setupWebView()
         setupSwipeRefresh()
+        setupTitleBar()
 
         webView.addJavascriptInterface(TranslateBridge(), "aibima")
 
-        webView.loadUrl("https://www.baidu.com")
-
         handleIntent(intent)
+    }
+
+    private fun setupTitleBar() {
+        btnLinks.setOnClickListener {
+            startActivity(Intent(this, LinkListActivity::class.java))
+        }
     }
 
     private fun setupWebView() {
@@ -73,14 +86,24 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
         }
 
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onReceivedTitle(view: WebView?, title: String?) {
+                super.onReceivedTitle(view, title)
+                currentTitle = title ?: ""
+            }
+        }
 
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 swipeRefreshLayout.isRefreshing = false
+                currentUrl = url ?: ""
                 injectTranslateScript()
                 isTranslateScriptInjected = true
+                
+                webView.evaluateJavascript("(function() { return document.title; })();") { result ->
+                    currentTitle = result?.trim('"') ?: ""
+                }
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -295,10 +318,65 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        when (intent?.action) {
+            Intent.ACTION_SEND -> {
+                if (intent.type == "text/plain") {
+                    val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT) ?: ""
+                    val sourceApp = intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME) 
+                        ?: intent.getStringExtra("android.intent.extra.PACKAGE_NAME") ?: ""
+                    
+                    if (sharedText.startsWith("http://") || sharedText.startsWith("https://")) {
+                        saveLinkFromShare(sharedText, sourceApp)
+                    } else {
+                        val urlPattern = Regex("(https?://[^\\s]+)")
+                        val match = urlPattern.find(sharedText)
+                        if (match != null) {
+                            saveLinkFromShare(match.value, sourceApp, sharedText)
+                        } else {
+                            webView.loadUrl("https://www.baidu.com")
+                        }
+                    }
+                }
+            }
+            Intent.ACTION_VIEW -> {
+                val url = intent.dataString ?: intent.getStringExtra("url") ?: ""
+                if (url.isNotEmpty()) {
+                    webView.loadUrl(url)
+                } else {
+                    webView.loadUrl("https://www.baidu.com")
+                }
+            }
+            else -> {
+                webView.loadUrl("https://www.baidu.com")
+            }
+        }
+    }
+
+    private fun saveLinkFromShare(url: String, sourceApp: String, sharedText: String = "") {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                linkRepository.addLink(
+                    url = url,
+                    title = "",
+                    sourceApp = sourceApp,
+                    sharedText = sharedText
+                )
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, "链接已收藏", Toast.LENGTH_SHORT).show()
+                    webView.loadUrl(url)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("LINK", "保存链接失败", e)
+                withContext(Dispatchers.Main) {
+                    webView.loadUrl(url)
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
     }
 
@@ -311,6 +389,26 @@ class MainActivity : AppCompatActivity() {
         return when (item.itemId) {
             R.id.menu_translate -> {
                 triggerTranslation()
+                true
+            }
+            R.id.menu_links -> {
+                startActivity(Intent(this, LinkListActivity::class.java))
+                true
+            }
+            R.id.menu_home -> {
+                webView.loadUrl("https://www.baidu.com")
+                true
+            }
+            R.id.menu_refresh -> {
+                webView.reload()
+                true
+            }
+            R.id.menu_words -> {
+                startActivity(Intent(this, WordManagerActivity::class.java))
+                true
+            }
+            R.id.menu_review -> {
+                startActivity(Intent(this, ReviewActivity::class.java))
                 true
             }
             R.id.menu_settings -> {

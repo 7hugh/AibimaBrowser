@@ -3087,6 +3087,7 @@ id blocking
 id bottom
 id bounce
 id btnBack
+id btnLinks
 id btnNext
 id btnPlay
 id btnPrev
@@ -3453,6 +3454,7 @@ id textinput_prefix_text
 id textinput_suffix_text
 id time
 id title
+id titleBar
 id titleDividerNoCustom
 id titleText
 id title_template
