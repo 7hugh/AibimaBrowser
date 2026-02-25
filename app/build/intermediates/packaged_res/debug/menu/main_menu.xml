@@ -6,24 +6,12 @@
         android:id="@+id/menu_translate"
         android:title="翻译"
         android:orderInCategory="0"
-        app:showAsAction="always" />
-
-    <item
-        android:id="@+id/menu_links"
-        android:title="链接收藏"
-        android:orderInCategory="1"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_home"
         android:title="首页"
         android:orderInCategory="2"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/menu_refresh"
-        android:title="刷新"
-        android:orderInCategory="3"
         app:showAsAction="never" />
 
     <item

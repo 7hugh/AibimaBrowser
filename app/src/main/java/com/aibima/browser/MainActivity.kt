@@ -3,8 +3,15 @@ package com.aibima.browser
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.TextPaint
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.text.style.ForegroundColorSpan
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -13,10 +20,12 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -26,13 +35,19 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.util.Locale
 import android.view.LayoutInflater
+import com.aibima.browser.data.AppDatabase
 import com.aibima.browser.data.LinkRepository
+import com.aibima.browser.data.WordEntity
+import com.aibima.browser.data.WordRepository
+import com.aibima.browser.data.WordType
+import com.google.android.material.bottomsheet.BottomSheetDialog
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var progressBar: ProgressBar
     private lateinit var translateService: TranslateService
     private lateinit var linkRepository: LinkRepository
+    private lateinit var wordRepository: WordRepository
     private var textToSpeech: TextToSpeech? = null
     private var isTranslateScriptInjected = false
     private var currentUrl: String = ""
@@ -44,6 +59,9 @@ class MainActivity : AppCompatActivity() {
 
         translateService = TranslateService(this)
         linkRepository = LinkRepository(this)
+        
+        val database = AppDatabase.getDatabase(this)
+        wordRepository = WordRepository(database.wordDao())
 
         textToSpeech = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -69,16 +87,11 @@ class MainActivity : AppCompatActivity() {
                 .inflate(R.layout.action_bar_custom, null)
             
             val titleView = customActionBarView.findViewById<TextView>(R.id.actionBarTitle)
-            val btnTranslate = customActionBarView.findViewById<ImageButton>(R.id.btnTranslate)
-            val btnRestore = customActionBarView.findViewById<ImageButton>(R.id.btnRestore)
+            val btnRestore = customActionBarView.findViewById<Button>(R.id.btnRestore)
             val btnRefresh = customActionBarView.findViewById<ImageButton>(R.id.btnRefresh)
             
             titleView.setOnClickListener {
                 startActivity(Intent(this@MainActivity, LinkListActivity::class.java))
-            }
-            
-            btnTranslate.setOnClickListener {
-                triggerTranslation()
             }
             
             btnRestore.setOnClickListener {
@@ -290,10 +303,44 @@ class MainActivity : AppCompatActivity() {
             var wrapper = document.createElement('span');
             wrapper.className = 'aibima-translate-wrapper';
             wrapper.dataset.originalText = originalText;
-            wrapper.textContent = translatedText;
+            wrapper.innerHTML = translatedText;
+            
+            this.styleEnglishWords(wrapper);
             
             textNode.parentNode.replaceChild(wrapper, textNode);
             return wrapper;
+        },
+
+        styleEnglishWords: function(element) {
+            var self = this;
+            var walk = function(node) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    var text = node.textContent;
+                    var words = text.match(/[a-zA-Z]+/g);
+                    if (words && words.length > 0) {
+                        var html = text;
+                        var uniqueWords = [...new Set(words.map(function(w) { return w.toLowerCase(); }))];
+                        
+                        uniqueWords.forEach(function(word) {
+                            var regex = new RegExp('\\\\b(' + word + ')\\\\b', 'gi');
+                            var wordId = 'word_' + word.toLowerCase() + '_' + Math.random().toString(36).substr(2, 9);
+                            html = html.replace(regex, '<span id="' + wordId + '" class="aibima-word" data-word="' + word.toLowerCase() + '" onclick="window.aibima.onWordClick(this.dataset.word)" style="cursor:pointer;">$1</span>');
+                        });
+                        
+                        if (html !== text) {
+                            var temp = document.createElement('span');
+                            temp.innerHTML = html;
+                            node.parentNode.replaceChild(temp, node);
+                        }
+                    }
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                    if (node.tagName.toLowerCase() !== 'script' && node.tagName.toLowerCase() !== 'style') {
+                        Array.from(node.childNodes).forEach(walk);
+                    }
+                }
+            };
+            
+            walk(element);
         },
 
         restorePage: function() {
@@ -325,6 +372,24 @@ class MainActivity : AppCompatActivity() {
             this.isTranslated = false;
             console.log('=== restore done ===');
             window.aibima.showToast('restored');
+        },
+
+        applyWordStyles: function(wordStyles) {
+            Object.keys(wordStyles).forEach(function(word) {
+                var style = wordStyles[word];
+                var elements = document.querySelectorAll('[data-word="' + word.toLowerCase() + '"]');
+                elements.forEach(function(el) {
+                    if (style === 'important') {
+                        el.style.color = '#F44336';
+                        el.style.fontWeight = 'bold';
+                    } else if (style === 'excluded') {
+                        el.style.color = '#4CAF50';
+                        el.style.textDecoration = 'line-through';
+                    } else {
+                        el.style.color = '#2196F3';
+                    }
+                });
+            });
         }
     };
 
@@ -411,16 +476,8 @@ class MainActivity : AppCompatActivity() {
                 triggerTranslation()
                 true
             }
-            R.id.menu_links -> {
-                startActivity(Intent(this, LinkListActivity::class.java))
-                true
-            }
             R.id.menu_home -> {
                 webView.loadUrl("https://www.baidu.com")
-                true
-            }
-            R.id.menu_refresh -> {
-                webView.reload()
                 true
             }
             R.id.menu_words -> {
@@ -444,7 +501,39 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "页面加载中，请稍后再试", Toast.LENGTH_SHORT).show()
             return
         }
-        webView.evaluateJavascript("window.aibimaTranslator.translatePage();", null)
+        
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val importantWords = wordRepository.getImportantWords()
+                val excludedWords = wordRepository.getExcludedWords()
+                val wordStyles = mutableMapOf<String, String>()
+                
+                importantWords.forEach { word ->
+                    wordStyles[word.word.lowercase()] = "important"
+                }
+                excludedWords.forEach { word ->
+                    wordStyles[word.word.lowercase()] = "excluded"
+                }
+                
+                val wordStylesJson = org.json.JSONObject(wordStyles as Map<String, String>).toString()
+                
+                withContext(Dispatchers.Main) {
+                    webView.evaluateJavascript("window.aibimaTranslator.translatePage();", null)
+                    
+                    webView.postDelayed({
+                        webView.evaluateJavascript(
+                            "window.aibimaTranslator.applyWordStyles($wordStylesJson);",
+                            null
+                        )
+                    }, 1000)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("TRANSLATE", "Error loading word styles", e)
+                withContext(Dispatchers.Main) {
+                    webView.evaluateJavascript("window.aibimaTranslator.translatePage();", null)
+                }
+            }
+        }
     }
 
     private fun restorePage() {
@@ -453,6 +542,136 @@ class MainActivity : AppCompatActivity() {
             return
         }
         webView.evaluateJavascript("window.aibimaTranslator.restorePage();", null)
+    }
+
+    private fun showWordOptions(word: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            val wordEntity = wordRepository.getWord(word)
+            val isImportant = wordEntity?.type == WordType.IMPORTANT
+            val isExcluded = wordEntity?.type == WordType.EXCLUDED
+            
+            withContext(Dispatchers.Main) {
+                val bottomSheetDialog = BottomSheetDialog(this@MainActivity)
+                val view = layoutInflater.inflate(R.layout.dialog_word_options, null)
+                
+                val wordTextView = view.findViewById<TextView>(R.id.wordTextView)
+                val translateBtn = view.findViewById<TextView>(R.id.translateBtn)
+                val importantBtn = view.findViewById<TextView>(R.id.importantBtn)
+                val excludeBtn = view.findViewById<TextView>(R.id.excludeBtn)
+                
+                wordTextView.text = word
+                
+                if (isImportant) {
+                    importantBtn.text = "取消重点单词"
+                    importantBtn.setTextColor(Color.RED)
+                }
+                
+                if (isExcluded) {
+                    excludeBtn.text = "取消排除单词"
+                    excludeBtn.setTextColor(Color.parseColor("#4CAF50"))
+                }
+                
+                translateBtn.setOnClickListener {
+                    translateWord(word)
+                    bottomSheetDialog.dismiss()
+                }
+                
+                importantBtn.setOnClickListener {
+                    if (isImportant) {
+                        toggleWordType(word, WordType.NORMAL)
+                    } else {
+                        toggleWordType(word, WordType.IMPORTANT)
+                    }
+                    bottomSheetDialog.dismiss()
+                }
+                
+                excludeBtn.setOnClickListener {
+                    if (isExcluded) {
+                        toggleWordType(word, WordType.NORMAL)
+                    } else {
+                        toggleWordType(word, WordType.EXCLUDED)
+                    }
+                    bottomSheetDialog.dismiss()
+                }
+                
+                bottomSheetDialog.setContentView(view)
+                bottomSheetDialog.show()
+            }
+        }
+    }
+
+    private fun translateWord(word: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val result = translateService.translate(word)
+                withContext(Dispatchers.Main) {
+                    val dialog = AlertDialog.Builder(this@MainActivity)
+                        .setTitle(word)
+                        .setMessage(result.translated ?: word)
+                        .setPositiveButton("确定", null)
+                        .create()
+                    dialog.show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, "翻译失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun toggleWordType(word: String, type: WordType) {
+        CoroutineScope(Dispatchers.IO).launch {
+            when (type) {
+                WordType.IMPORTANT -> {
+                    wordRepository.markAsImportant(word)
+                }
+                WordType.EXCLUDED -> {
+                    wordRepository.markAsExcluded(word)
+                }
+                WordType.NORMAL -> {
+                    wordRepository.markAsNormal(word)
+                }
+            }
+            
+            withContext(Dispatchers.Main) {
+                val message = when (type) {
+                    WordType.IMPORTANT -> "已添加到重点单词"
+                    WordType.EXCLUDED -> "已添加到排除单词"
+                    WordType.NORMAL -> "已恢复为普通单词"
+                }
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                updateWordStylesInWebView()
+            }
+        }
+    }
+
+    private fun updateWordStylesInWebView() {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val importantWords = wordRepository.getImportantWords()
+                val excludedWords = wordRepository.getExcludedWords()
+                val wordStyles = mutableMapOf<String, String>()
+                
+                importantWords.forEach { word ->
+                    wordStyles[word.word.lowercase()] = "important"
+                }
+                excludedWords.forEach { word ->
+                    wordStyles[word.word.lowercase()] = "excluded"
+                }
+                
+                val wordStylesJson = org.json.JSONObject(wordStyles as Map<String, String>).toString()
+                
+                withContext(Dispatchers.Main) {
+                    webView.evaluateJavascript(
+                        "window.aibimaTranslator.applyWordStyles($wordStylesJson);",
+                        null
+                    )
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("TRANSLATE", "Error updating word styles", e)
+            }
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -529,6 +748,13 @@ class MainActivity : AppCompatActivity() {
         fun showToast(message: String) {
             CoroutineScope(Dispatchers.Main).launch {
                 Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        @JavascriptInterface
+        fun onWordClick(word: String) {
+            CoroutineScope(Dispatchers.Main).launch {
+                showWordOptions(word.lowercase())
             }
         }
 

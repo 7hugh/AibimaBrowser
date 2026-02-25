@@ -3097,7 +3097,6 @@ id btnRetry
 id btnSave
 id btnTest
 id btnTestTranslate
-id btnTranslate
 id buttonPanel
 id cancel_button
 id center
@@ -3174,6 +3173,7 @@ id etApiKey
 id etApiUrl
 id etChinesePrompt
 id etEnglishPrompt
+id excludeBtn
 id exitUntilCollapsed
 id expand_activities_button
 id expanded_menu
@@ -3212,6 +3212,7 @@ id ifRoom
 id ignore
 id ignoreRequest
 id image
+id importantBtn
 id indeterminate
 id info
 id invisible
@@ -3261,8 +3262,6 @@ id menu_clear_all
 id menu_clear_normal
 id menu_finish
 id menu_home
-id menu_links
-id menu_refresh
 id menu_review
 id menu_search
 id menu_settings
@@ -3471,6 +3470,7 @@ id transition_layout_save
 id transition_position
 id transition_scene_layoutid_cache
 id transition_transform
+id translateBtn
 id triangle
 id tvArticle
 id tvChinese
@@ -3498,6 +3498,7 @@ id webView
 id withText
 id with_icon
 id withinBounds
+id wordTextView
 id wrap
 id wrap_content
 integer abc_config_activityDefaultDur
@@ -3636,6 +3637,7 @@ layout design_navigation_menu
 layout design_navigation_menu_item
 layout design_text_input_end_icon
 layout design_text_input_start_icon
+layout dialog_word_options
 layout ime_base_split_test_activity
 layout ime_secondary_split_test_activity
 layout item_link

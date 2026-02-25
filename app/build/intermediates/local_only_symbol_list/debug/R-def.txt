@@ -21,7 +21,6 @@ id btnRetry
 id btnSave
 id btnTest
 id btnTestTranslate
-id btnTranslate
 id chipGroupWords
 id dateText
 id deleteBtn
@@ -30,14 +29,14 @@ id etApiKey
 id etApiUrl
 id etChinesePrompt
 id etEnglishPrompt
+id excludeBtn
+id importantBtn
 id loadingProgress
 id menu_add_link
 id menu_clear_all
 id menu_clear_normal
 id menu_finish
 id menu_home
-id menu_links
-id menu_refresh
 id menu_review
 id menu_search
 id menu_settings
@@ -52,6 +51,7 @@ id spinnerModel
 id spinnerProvider
 id tabLayout
 id titleText
+id translateBtn
 id tvArticle
 id tvChinese
 id tvLoading
@@ -63,12 +63,14 @@ id tvType
 id tvWord
 id urlText
 id webView
+id wordTextView
 layout action_bar_custom
 layout activity_link_list
 layout activity_main
 layout activity_review
 layout activity_settings
 layout activity_word_manager
+layout dialog_word_options
 layout item_link
 layout item_word
 menu link_list_menu

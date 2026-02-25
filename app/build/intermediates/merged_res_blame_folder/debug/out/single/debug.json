@@ -12,6 +12,10 @@
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\drawable\\ic_launcher_background.xml"
     },
     {
+        "merged": "com.aibima.browser.app-merged_res-36:/layout_dialog_word_options.xml.flat",
+        "source": "com.aibima.browser.app-main-38:/layout/dialog_word_options.xml"
+    },
+    {
         "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\layout_activity_review.xml.flat",
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\layout\\activity_review.xml"
     },
@@ -48,10 +52,6 @@
         "source": "com.aibima.browser.app-main-38:/layout/action_bar_custom.xml"
     },
     {
-        "merged": "com.aibima.browser.app-merged_res-36:/layout_activity_main.xml.flat",
-        "source": "com.aibima.browser.app-main-38:/layout/activity_main.xml"
-    },
-    {
         "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\drawable_progress_bar_green.xml.flat",
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\drawable\\progress_bar_green.xml"
     },
@@ -68,15 +68,15 @@
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\menu\\main_menu.xml"
     },
     {
+        "merged": "com.aibima.browser.app-merged_res-36:/menu_main_menu.xml.flat",
+        "source": "com.aibima.browser.app-main-38:/menu/main_menu.xml"
+    },
+    {
         "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\menu_link_list_menu.xml.flat",
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\menu\\link_list_menu.xml"
     },
     {
         "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\layout_item_word.xml.flat",
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\layout\\item_word.xml"
-    },
-    {
-        "merged": "com.aibima.browser.app-merged_res-36:/menu_link_list_menu.xml.flat",
-        "source": "com.aibima.browser.app-main-38:/menu/link_list_menu.xml"
     }
 ]
