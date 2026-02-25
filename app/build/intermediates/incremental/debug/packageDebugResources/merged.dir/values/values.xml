@@ -10,7 +10,7 @@
     <string name="app_name">爱比码浏览器</string>
     <string name="restore_button">还</string>
     <string name="translate_button">译</string>
-    <style name="Theme.AibimaBrowser" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.AibimaBrowser" parent="Theme.Material3.DayNight">
         
         <item name="colorPrimary">#2196F3</item>
         <item name="colorPrimaryVariant">#1976D2</item>

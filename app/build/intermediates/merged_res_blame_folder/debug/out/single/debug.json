@@ -40,6 +40,10 @@
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\mipmap-anydpi-v26\\ic_launcher_round.xml"
     },
     {
+        "merged": "com.aibima.browser.app-merged_res-36:/layout_action_bar_custom.xml.flat",
+        "source": "com.aibima.browser.app-main-38:/layout/action_bar_custom.xml"
+    },
+    {
         "merged": "com.aibima.browser.app-merged_res-36:/layout_activity_main.xml.flat",
         "source": "com.aibima.browser.app-main-38:/layout/activity_main.xml"
     },
@@ -54,6 +58,10 @@
     {
         "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\mipmap-anydpi-v26\\ic_launcher.xml"
+    },
+    {
+        "merged": "com.aibima.browser.app-merged_res-36:/layout_item_link.xml.flat",
+        "source": "com.aibima.browser.app-main-38:/layout/item_link.xml"
     },
     {
         "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\menu_main_menu.xml.flat",

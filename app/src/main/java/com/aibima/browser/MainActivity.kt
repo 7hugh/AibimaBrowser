@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -15,6 +16,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -28,8 +30,6 @@ import kotlinx.coroutines.withTimeout
 import java.util.Locale
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import android.view.View
-import android.widget.ImageButton
 import com.aibima.browser.data.LinkRepository
 
 class MainActivity : AppCompatActivity() {
@@ -37,7 +37,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipeRefreshLayout: SwipeRefreshLayout
     private lateinit var translateService: TranslateService
     private lateinit var linkRepository: LinkRepository
-    private lateinit var btnLinks: ImageButton
     private var textToSpeech: TextToSpeech? = null
     private var isTranslateScriptInjected = false
     private var currentUrl: String = ""
@@ -58,20 +57,26 @@ class MainActivity : AppCompatActivity() {
 
         webView = findViewById(R.id.webView)
         swipeRefreshLayout = findViewById(R.id.swipeRefresh)
-        btnLinks = findViewById(R.id.btnLinks)
 
+        setupActionBar()
         setupWebView()
         setupSwipeRefresh()
-        setupTitleBar()
 
         webView.addJavascriptInterface(TranslateBridge(), "aibima")
 
         handleIntent(intent)
     }
 
-    private fun setupTitleBar() {
-        btnLinks.setOnClickListener {
-            startActivity(Intent(this, LinkListActivity::class.java))
+    private fun setupActionBar() {
+        supportActionBar?.apply {
+            displayOptions = androidx.appcompat.app.ActionBar.DISPLAY_SHOW_CUSTOM
+            val customActionBarView = LayoutInflater.from(this@MainActivity)
+                .inflate(R.layout.action_bar_custom, null)
+            val titleView = customActionBarView.findViewById<TextView>(R.id.actionBarTitle)
+            titleView.setOnClickListener {
+                startActivity(Intent(this@MainActivity, LinkListActivity::class.java))
+            }
+            customView = customActionBarView
         }
     }
 

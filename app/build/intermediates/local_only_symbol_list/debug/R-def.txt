@@ -10,8 +10,8 @@ color white
 drawable ic_launcher_background
 drawable ic_launcher_foreground
 drawable progress_bar_green
+id actionBarTitle
 id btnBack
-id btnLinks
 id btnNext
 id btnPlay
 id btnPrev
@@ -48,7 +48,6 @@ id spinnerModel
 id spinnerProvider
 id swipeRefresh
 id tabLayout
-id titleBar
 id titleText
 id tvArticle
 id tvChinese
@@ -61,6 +60,7 @@ id tvType
 id tvWord
 id urlText
 id webView
+layout action_bar_custom
 layout activity_link_list
 layout activity_main
 layout activity_review
