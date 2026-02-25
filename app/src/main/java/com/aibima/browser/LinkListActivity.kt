@@ -1,10 +1,13 @@
 package com.aibima.browser
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.EditText
 import android.widget.SearchView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -134,6 +137,50 @@ class LinkListActivity : AppCompatActivity() {
         }
     }
     
+    private fun showAddLinkDialog() {
+        val editText = EditText(this).apply {
+            hint = "请输入或粘贴链接"
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.primaryClip?.getItemAt(0)?.text?.let { clipText ->
+                val clipString = clipText.toString()
+                if (clipString.startsWith("http://") || clipString.startsWith("https://")) {
+                    setText(clipString)
+                    setSelection(clipString.length)
+                }
+            }
+        }
+        
+        MaterialAlertDialogBuilder(this)
+            .setTitle("添加链接")
+            .setView(editText)
+            .setPositiveButton("添加") { _, _ ->
+                val url = editText.text.toString().trim()
+                if (url.isNotEmpty()) {
+                    addLinkManually(url)
+                } else {
+                    Toast.makeText(this, "请输入链接", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+    
+    private fun addLinkManually(url: String) {
+        var finalUrl = url
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            finalUrl = "https://$url"
+        }
+        
+        lifecycleScope.launch {
+            try {
+                repository.addLink(url = finalUrl, title = "", sourceApp = "手动添加")
+                Toast.makeText(this@LinkListActivity, "链接已添加", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this@LinkListActivity, "添加失败: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.link_list_menu, menu)
         
@@ -170,6 +217,10 @@ class LinkListActivity : AppCompatActivity() {
         return when (item.itemId) {
             android.R.id.home -> {
                 finish()
+                true
+            }
+            R.id.menu_add_link -> {
+                showAddLinkDialog()
                 true
             }
             R.id.menu_clear_all -> {

@@ -8,8 +8,9 @@
 
     <TextView
         android:id="@+id/actionBarTitle"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:text="链接收藏"
         android:textColor="@android:color/white"
         android:textSize="18sp"
@@ -18,5 +19,32 @@
         android:clickable="true"
         android:focusable="true"
         android:padding="8dp" />
+
+    <ImageButton
+        android:id="@+id/btnTranslate"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="翻译"
+        android:src="@android:drawable/ic_menu_edit"
+        android:tint="@android:color/white" />
+
+    <ImageButton
+        android:id="@+id/btnRestore"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="还原"
+        android:src="@android:drawable/ic_menu_revert"
+        android:tint="@android:color/white" />
+
+    <ImageButton
+        android:id="@+id/btnRefresh"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="刷新"
+        android:src="@android:drawable/ic_menu_rotate"
+        android:tint="@android:color/white" />
 
 </LinearLayout>

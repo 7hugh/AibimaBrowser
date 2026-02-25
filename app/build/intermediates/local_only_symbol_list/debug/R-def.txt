@@ -15,10 +15,13 @@ id btnBack
 id btnNext
 id btnPlay
 id btnPrev
+id btnRefresh
+id btnRestore
 id btnRetry
 id btnSave
 id btnTest
 id btnTestTranslate
+id btnTranslate
 id chipGroupWords
 id dateText
 id deleteBtn
@@ -28,6 +31,7 @@ id etApiUrl
 id etChinesePrompt
 id etEnglishPrompt
 id loadingProgress
+id menu_add_link
 id menu_clear_all
 id menu_clear_normal
 id menu_finish
@@ -46,7 +50,6 @@ id searchView
 id sourceText
 id spinnerModel
 id spinnerProvider
-id swipeRefresh
 id tabLayout
 id titleText
 id tvArticle

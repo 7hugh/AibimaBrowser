@@ -1,7 +1,8 @@
 package com.aibima.browser
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.view.Menu
@@ -12,29 +13,24 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
-import android.widget.LinearLayout
+import android.widget.ImageButton
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import android.view.LayoutInflater
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.util.Locale
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import com.google.android.material.bottomsheet.BottomSheetDialog
+import android.view.LayoutInflater
 import com.aibima.browser.data.LinkRepository
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
-    private lateinit var swipeRefreshLayout: SwipeRefreshLayout
+    private lateinit var progressBar: ProgressBar
     private lateinit var translateService: TranslateService
     private lateinit var linkRepository: LinkRepository
     private var textToSpeech: TextToSpeech? = null
@@ -56,11 +52,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView = findViewById(R.id.webView)
-        swipeRefreshLayout = findViewById(R.id.swipeRefresh)
+        progressBar = findViewById(R.id.progressBar)
 
         setupActionBar()
         setupWebView()
-        setupSwipeRefresh()
 
         webView.addJavascriptInterface(TranslateBridge(), "aibima")
 
@@ -72,10 +67,28 @@ class MainActivity : AppCompatActivity() {
             displayOptions = androidx.appcompat.app.ActionBar.DISPLAY_SHOW_CUSTOM
             val customActionBarView = LayoutInflater.from(this@MainActivity)
                 .inflate(R.layout.action_bar_custom, null)
+            
             val titleView = customActionBarView.findViewById<TextView>(R.id.actionBarTitle)
+            val btnTranslate = customActionBarView.findViewById<ImageButton>(R.id.btnTranslate)
+            val btnRestore = customActionBarView.findViewById<ImageButton>(R.id.btnRestore)
+            val btnRefresh = customActionBarView.findViewById<ImageButton>(R.id.btnRefresh)
+            
             titleView.setOnClickListener {
                 startActivity(Intent(this@MainActivity, LinkListActivity::class.java))
             }
+            
+            btnTranslate.setOnClickListener {
+                triggerTranslation()
+            }
+            
+            btnRestore.setOnClickListener {
+                restorePage()
+            }
+            
+            btnRefresh.setOnClickListener {
+                webView.reload()
+            }
+            
             customView = customActionBarView
         }
     }
@@ -96,12 +109,20 @@ class MainActivity : AppCompatActivity() {
                 super.onReceivedTitle(view, title)
                 currentTitle = title ?: ""
             }
+            
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                super.onProgressChanged(view, newProgress)
+                if (newProgress < 100) {
+                    progressBar.visibility = View.VISIBLE
+                } else {
+                    progressBar.visibility = View.GONE
+                }
+            }
         }
 
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                swipeRefreshLayout.isRefreshing = false
                 currentUrl = url ?: ""
                 injectTranslateScript()
                 isTranslateScriptInjected = true
@@ -114,12 +135,6 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 return false
             }
-        }
-    }
-
-    private fun setupSwipeRefresh() {
-        swipeRefreshLayout.setOnRefreshListener {
-            webView.reload()
         }
     }
 
@@ -430,6 +445,14 @@ class MainActivity : AppCompatActivity() {
             return
         }
         webView.evaluateJavascript("window.aibimaTranslator.translatePage();", null)
+    }
+
+    private fun restorePage() {
+        if (!isTranslateScriptInjected) {
+            Toast.makeText(this, "页面加载中，请稍后再试", Toast.LENGTH_SHORT).show()
+            return
+        }
+        webView.evaluateJavascript("window.aibimaTranslator.restorePage();", null)
     }
 
     @Deprecated("Deprecated in Java")

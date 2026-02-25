@@ -1,5 +1,9 @@
 [
     {
+        "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\layout_action_bar_custom.xml.flat",
+        "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\layout\\action_bar_custom.xml"
+    },
+    {
         "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\menu_review_menu.xml.flat",
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\menu\\review_menu.xml"
     },
@@ -60,10 +64,6 @@
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\mipmap-anydpi-v26\\ic_launcher.xml"
     },
     {
-        "merged": "com.aibima.browser.app-merged_res-36:/layout_item_link.xml.flat",
-        "source": "com.aibima.browser.app-main-38:/layout/item_link.xml"
-    },
-    {
         "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\menu_main_menu.xml.flat",
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\menu\\main_menu.xml"
     },
@@ -74,5 +74,9 @@
     {
         "merged": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-merged_res-36:\\layout_item_word.xml.flat",
         "source": "C:\\Users\\84910\\.gradle\\daemon\\8.2\\com.aibima.browser.app-main-38:\\layout\\item_word.xml"
+    },
+    {
+        "merged": "com.aibima.browser.app-merged_res-36:/menu_link_list_menu.xml.flat",
+        "source": "com.aibima.browser.app-main-38:/menu/link_list_menu.xml"
     }
 ]
