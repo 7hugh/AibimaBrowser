@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">爱比码浏览器</string>
+    <string name="translate_button">译</string>
+    <string name="restore_button">还</string>
+</resources>

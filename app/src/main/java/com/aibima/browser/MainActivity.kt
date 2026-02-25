@@ -1,0 +1,419 @@
+package com.aibima.browser
+
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.view.Menu
+import android.view.MenuItem
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import java.util.Locale
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import android.view.View
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var webView: WebView
+    private lateinit var swipeRefreshLayout: SwipeRefreshLayout
+    private lateinit var translateService: TranslateService
+    private var textToSpeech: TextToSpeech? = null
+    private var isTranslateScriptInjected = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        translateService = TranslateService(this)
+
+        textToSpeech = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                textToSpeech?.language = Locale.US
+            }
+        }
+
+        webView = findViewById(R.id.webView)
+        swipeRefreshLayout = findViewById(R.id.swipeRefresh)
+
+        setupWebView()
+        setupSwipeRefresh()
+
+        webView.addJavascriptInterface(TranslateBridge(), "aibima")
+
+        webView.loadUrl("https://www.baidu.com")
+
+        handleIntent(intent)
+    }
+
+    private fun setupWebView() {
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            loadWithOverviewMode = true
+            useWideViewPort = true
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
+        }
+
+        webView.webChromeClient = WebChromeClient()
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                swipeRefreshLayout.isRefreshing = false
+                injectTranslateScript()
+                isTranslateScriptInjected = true
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                return false
+            }
+        }
+    }
+
+    private fun setupSwipeRefresh() {
+        swipeRefreshLayout.setOnRefreshListener {
+            webView.reload()
+        }
+    }
+
+    private fun injectTranslateScript() {
+        val jsCode = """
+(function() {
+    if (window.aibimaTranslator) {
+        console.log('Translator already exists');
+        return;
+    }
+
+    window.aibimaTranslator = {
+        isTranslated: false,
+        translatedNodes: [],
+        concurrency: 5,
+        fontSizePercent: 85,
+        fontCondensed: true,
+
+        translatePage: async function() {
+            console.log('=== start translate ===');
+            
+            if (this.isTranslated) {
+                this.restorePage();
+                return;
+            }
+
+            var textNodes = this.collectTextNodes();
+            console.log('found ' + textNodes.length + ' text nodes');
+            
+            if (textNodes.length === 0) {
+                window.aibima.showToast('no chinese content found');
+                return;
+            }
+
+            this.isTranslated = true;
+            this.translatedNodes = [];
+            
+            var texts = textNodes.map(function(node) { return node.textContent.trim(); });
+            
+            var completed = 0;
+            var failed = 0;
+            var queue = texts.map(function(text, index) { return { text: text, index: index }; });
+            
+            window.aibima.showToast('start translating ' + texts.length + ' texts...');
+            
+            var workers = [];
+            for (var i = 0; i < this.concurrency; i++) {
+                workers.push(this.runTranslateWorker(queue, textNodes, texts, function() {
+                    completed++;
+                    if (completed % 10 === 0 || completed === texts.length) {
+                        console.log('progress: ' + completed + '/' + texts.length);
+                    }
+                }, function() {
+                    failed++;
+                }));
+            }
+            
+            await Promise.all(workers);
+            
+            console.log('=== translate done: ' + completed + ' success, ' + failed + ' failed ===');
+            window.aibima.showToast('translate done! success: ' + completed + ', failed: ' + failed);
+        },
+
+        runTranslateWorker: async function(queue, textNodes, texts, onComplete, onFail) {
+            while (queue.length > 0) {
+                var task = queue.shift();
+                if (!task) continue;
+                
+                try {
+                    var callbackName = 'translateCallback_' + task.index + '_' + Date.now();
+                    var translated = await this.callTranslateAPI(task.text, callbackName);
+                    
+                    if (translated && translated !== texts[task.index]) {
+                        this.applyTranslation(textNodes[task.index], texts[task.index], translated);
+                    }
+                    onComplete();
+                } catch (error) {
+                    console.error('translate failed:', error);
+                    onFail();
+                }
+            }
+        },
+
+        callTranslateAPI: function(text, callbackName) {
+            var self = this;
+            return new Promise(function(resolve, reject) {
+                window[callbackName] = function(results) {
+                    try {
+                        var parsedResults = JSON.parse(results);
+                        if (parsedResults.length > 0 && parsedResults[0].success) {
+                            resolve(parsedResults[0].translated);
+                        } else {
+                            reject(new Error('Translation failed'));
+                        }
+                    } catch (e) {
+                        reject(e);
+                    }
+                };
+                
+                window.aibima.translateTexts(JSON.stringify([text]), callbackName);
+            });
+        },
+
+        collectTextNodes: function() {
+            var textNodes = [];
+            
+            var walker = document.createTreeWalker(
+                document.body,
+                NodeFilter.SHOW_TEXT,
+                {
+                    acceptNode: function(node) {
+                        var parent = node.parentElement;
+                        if (!parent) return NodeFilter.FILTER_REJECT;
+                        
+                        var tagName = parent.tagName.toLowerCase();
+                        if (['script', 'style', 'noscript', 'iframe', 'code', 'pre'].indexOf(tagName) >= 0) {
+                            return NodeFilter.FILTER_REJECT;
+                        }
+                        
+                        var text = node.textContent.trim();
+                        if (text.length < 2) return NodeFilter.FILTER_REJECT;
+                        
+                        if (!/[\u4e00-\u9fa5]/.test(text)) {
+                            return NodeFilter.FILTER_REJECT;
+                        }
+                        
+                        return NodeFilter.FILTER_ACCEPT;
+                    }
+                }
+            );
+
+            var node;
+            while (node = walker.nextNode()) {
+                textNodes.push(node);
+            }
+
+            return textNodes;
+        },
+
+        applyTranslation: function(textNode, originalText, translatedText) {
+            var wrapper = this.applyTranslationWithWrapper(textNode, originalText, translatedText);
+            if (wrapper) {
+                this.translatedNodes.push({
+                    wrapper: wrapper,
+                    originalText: originalText
+                });
+            }
+        },
+
+        applyTranslationWithWrapper: function(textNode, originalText, translatedText) {
+            if (!textNode.parentNode) return null;
+            
+            var wrapper = document.createElement('span');
+            wrapper.className = 'aibima-translate-wrapper';
+            wrapper.dataset.originalText = originalText;
+            wrapper.textContent = translatedText;
+            
+            textNode.parentNode.replaceChild(wrapper, textNode);
+            return wrapper;
+        },
+
+        restorePage: function() {
+            console.log('=== restore page ===');
+            
+            this.translatedNodes.forEach(function(item, idx) {
+                try {
+                    if (item.wrapper && item.wrapper.parentNode) {
+                        var textNode = document.createTextNode(item.originalText);
+                        item.wrapper.parentNode.replaceChild(textNode, item.wrapper);
+                    }
+                } catch (e) {
+                    console.error('restore node ' + idx + ' failed:', e);
+                }
+            });
+            
+            var remainingWrappers = document.querySelectorAll('.aibima-translate-wrapper');
+            remainingWrappers.forEach(function(wrapper) {
+                try {
+                    var originalText = wrapper.dataset.originalText || wrapper.textContent;
+                    var textNode = document.createTextNode(originalText);
+                    wrapper.parentNode.replaceChild(textNode, wrapper);
+                } catch (e) {
+                    console.error('force cleanup failed:', e);
+                }
+            });
+            
+            this.translatedNodes = [];
+            this.isTranslated = false;
+            console.log('=== restore done ===');
+            window.aibima.showToast('restored');
+        }
+    };
+
+    console.log('Aibima Translator injected successfully');
+})();
+        """.trimIndent()
+
+        webView.evaluateJavascript(jsCode) { result ->
+            android.util.Log.d("TRANSLATE", "Script injection result: $result")
+        }
+    }
+
+    private fun handleIntent(intent: Intent?) {
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.main_menu, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.menu_translate -> {
+                triggerTranslation()
+                true
+            }
+            R.id.menu_settings -> {
+                startActivity(Intent(this, SettingsActivity::class.java))
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    private fun triggerTranslation() {
+        if (!isTranslateScriptInjected) {
+            Toast.makeText(this, "页面加载中，请稍后再试", Toast.LENGTH_SHORT).show()
+            return
+        }
+        webView.evaluateJavascript("window.aibimaTranslator.translatePage();", null)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+    }
+
+    inner class TranslateBridge {
+        @JavascriptInterface
+        fun translateTexts(textsJson: String, callback: String) {
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val texts = org.json.JSONArray(textsJson)
+                    val results = mutableListOf<Map<String, Any>>()
+
+                    for (i in 0 until texts.length()) {
+                        val text = texts.getString(i)
+                        
+                        try {
+                            withTimeout(90000L) {
+                                val result = translateService.translateWithRetry(text, maxRetries = 2)
+                                results.add(mapOf(
+                                    "success" to result.success,
+                                    "translated" to (result.translated ?: text),
+                                    "error" to (result.error ?: "")
+                                ))
+                            }
+                        } catch (e: TimeoutCancellationException) {
+                            android.util.Log.e("TRANSLATE", "Translation timeout: ${text.take(30)}")
+                            results.add(mapOf(
+                                "success" to false,
+                                "translated" to text,
+                                "error" to "translation timeout"
+                            ))
+                        } catch (e: Exception) {
+                            android.util.Log.e("TRANSLATE", "Translation error for: ${text.take(30)}", e)
+                            results.add(mapOf(
+                                "success" to false,
+                                "translated" to text,
+                                "error" to (e.message ?: "Unknown error")
+                            ))
+                        }
+                    }
+
+                    val resultsJson = org.json.JSONArray(results).toString()
+
+                    withContext(Dispatchers.Main) {
+                        val jsCode = "window['$callback']('$resultsJson')"
+                        webView.evaluateJavascript(jsCode, null)
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("TRANSLATE", "Error in translateTexts", e)
+                    withContext(Dispatchers.Main) {
+                        val errorResult = org.json.JSONArray().put(
+                            org.json.JSONObject().put("success", false).put("error", e.message).put("translated", "")
+                        ).toString()
+                        webView.evaluateJavascript("window['$callback']('$errorResult')", null)
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun showToast(message: String) {
+            CoroutineScope(Dispatchers.Main).launch {
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        @JavascriptInterface
+        fun isWordExcluded(word: String): Boolean {
+            return false
+        }
+
+        @JavascriptInterface
+        fun isWordImportant(word: String): Boolean {
+            return false
+        }
+    }
+}

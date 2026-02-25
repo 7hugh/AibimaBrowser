@@ -1,0 +1,224 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.aibima.browser"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="21"
+9        android:targetSdkVersion="34" />
+10
+11    <!-- 网络权限 -->
+12    <uses-permission android:name="android.permission.INTERNET" />
+12-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:6:5-67
+12-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:6:22-64
+13    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+13-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:7:5-79
+13-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:7:22-76
+14
+15    <!-- 存储权限 -->
+16    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+16-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:10:5-81
+16-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:10:22-78
+17    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+17-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:11:5-80
+17-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:11:22-77
+18
+19    <permission
+19-->[androidx.core:core:1.12.0] C:\Users\84910\.gradle\caches\transforms-3\6f3d36e3706179016bd3ae3643d20e3f\transformed\core-1.12.0\AndroidManifest.xml:22:5-24:47
+20        android:name="com.aibima.browser.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+20-->[androidx.core:core:1.12.0] C:\Users\84910\.gradle\caches\transforms-3\6f3d36e3706179016bd3ae3643d20e3f\transformed\core-1.12.0\AndroidManifest.xml:23:9-81
+21        android:protectionLevel="signature" />
+21-->[androidx.core:core:1.12.0] C:\Users\84910\.gradle\caches\transforms-3\6f3d36e3706179016bd3ae3643d20e3f\transformed\core-1.12.0\AndroidManifest.xml:24:9-44
+22
+23    <uses-permission android:name="com.aibima.browser.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+23-->[androidx.core:core:1.12.0] C:\Users\84910\.gradle\caches\transforms-3\6f3d36e3706179016bd3ae3643d20e3f\transformed\core-1.12.0\AndroidManifest.xml:26:5-97
+23-->[androidx.core:core:1.12.0] C:\Users\84910\.gradle\caches\transforms-3\6f3d36e3706179016bd3ae3643d20e3f\transformed\core-1.12.0\AndroidManifest.xml:26:22-94
+24
+25    <application
+25-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:13:5-68:19
+26        android:allowBackup="true"
+26-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:14:9-35
+27        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+27-->[androidx.core:core:1.12.0] C:\Users\84910\.gradle\caches\transforms-3\6f3d36e3706179016bd3ae3643d20e3f\transformed\core-1.12.0\AndroidManifest.xml:28:18-86
+28        android:debuggable="true"
+29        android:extractNativeLibs="true"
+30        android:icon="@mipmap/ic_launcher"
+30-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:15:9-43
+31        android:label="@string/app_name"
+31-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:16:9-41
+32        android:roundIcon="@mipmap/ic_launcher_round"
+32-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:17:9-54
+33        android:supportsRtl="true"
+33-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:18:9-35
+34        android:theme="@style/Theme.AibimaBrowser"
+34-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:19:9-51
+35        android:usesCleartextTraffic="true" >
+35-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:20:9-44
+36        <activity
+36-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:22:9-46:20
+37            android:name="com.aibima.browser.MainActivity"
+37-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:23:13-41
+38            android:exported="true"
+38-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:24:13-36
+39            android:launchMode="singleTask" >
+39-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:25:13-44
+40            <intent-filter>
+40-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:26:13-29:29
+41                <action android:name="android.intent.action.MAIN" />
+41-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:27:17-69
+41-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:27:25-66
+42
+43                <category android:name="android.intent.category.LAUNCHER" />
+43-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:28:17-77
+43-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:28:27-74
+44            </intent-filter>
+45
+46            <!-- 接收分享 -->
+47            <intent-filter>
+47-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:32:13-36:29
+48                <action android:name="android.intent.action.SEND" />
+48-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:33:17-69
+48-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:33:25-66
+49
+50                <category android:name="android.intent.category.DEFAULT" />
+50-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:34:17-76
+50-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:34:27-73
+51
+52                <data android:mimeType="text/plain" />
+52-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:35:17-55
+52-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:35:23-52
+53            </intent-filter>
+54
+55            <!-- 接收链接打开 -->
+56            <intent-filter>
+56-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:39:13-45:29
+57                <action android:name="android.intent.action.VIEW" />
+57-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:40:17-69
+57-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:40:25-66
+58
+59                <category android:name="android.intent.category.DEFAULT" />
+59-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:34:17-76
+59-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:34:27-73
+60                <category android:name="android.intent.category.BROWSABLE" />
+60-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:42:17-78
+60-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:42:27-75
+61
+62                <data android:scheme="http" />
+62-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:35:17-55
+62-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:43:23-44
+63                <data android:scheme="https" />
+63-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:35:17-55
+63-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:43:23-44
+64            </intent-filter>
+65        </activity>
+66        <activity
+66-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:48:9-51:34
+67            android:name="com.aibima.browser.SettingsActivity"
+67-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:49:13-45
+68            android:exported="false"
+68-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:50:13-37
+69            android:label="设置" />
+69-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:51:13-31
+70        <activity
+70-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:53:9-56:36
+71            android:name="com.aibima.browser.LinkListActivity"
+71-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:54:13-45
+72            android:exported="false"
+72-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:55:13-37
+73            android:label="链接收藏" />
+73-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:56:13-33
+74        <activity
+74-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:58:9-61:36
+75            android:name="com.aibima.browser.WordManagerActivity"
+75-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:59:13-48
+76            android:exported="false"
+76-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:60:13-37
+77            android:label="单词管理" />
+77-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:61:13-33
+78        <activity
+78-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:63:9-66:36
+79            android:name="com.aibima.browser.ReviewActivity"
+79-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:64:13-43
+80            android:exported="false"
+80-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:65:13-37
+81            android:label="单词复习" />
+81-->D:\hqg\cntrae\AibimaBrowser\app\src\main\AndroidManifest.xml:66:13-33
+82
+83        <provider
+83-->[androidx.emoji2:emoji2:1.2.0] C:\Users\84910\.gradle\caches\transforms-3\856dc3989dd4f0b856d425eb1bcc49ac\transformed\emoji2-1.2.0\AndroidManifest.xml:24:9-32:20
+84            android:name="androidx.startup.InitializationProvider"
+84-->[androidx.emoji2:emoji2:1.2.0] C:\Users\84910\.gradle\caches\transforms-3\856dc3989dd4f0b856d425eb1bcc49ac\transformed\emoji2-1.2.0\AndroidManifest.xml:25:13-67
+85            android:authorities="com.aibima.browser.androidx-startup"
+85-->[androidx.emoji2:emoji2:1.2.0] C:\Users\84910\.gradle\caches\transforms-3\856dc3989dd4f0b856d425eb1bcc49ac\transformed\emoji2-1.2.0\AndroidManifest.xml:26:13-68
+86            android:exported="false" >
+86-->[androidx.emoji2:emoji2:1.2.0] C:\Users\84910\.gradle\caches\transforms-3\856dc3989dd4f0b856d425eb1bcc49ac\transformed\emoji2-1.2.0\AndroidManifest.xml:27:13-37
+87            <meta-data
+87-->[androidx.emoji2:emoji2:1.2.0] C:\Users\84910\.gradle\caches\transforms-3\856dc3989dd4f0b856d425eb1bcc49ac\transformed\emoji2-1.2.0\AndroidManifest.xml:29:13-31:52
+88                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+88-->[androidx.emoji2:emoji2:1.2.0] C:\Users\84910\.gradle\caches\transforms-3\856dc3989dd4f0b856d425eb1bcc49ac\transformed\emoji2-1.2.0\AndroidManifest.xml:30:17-75
+89                android:value="androidx.startup" />
+89-->[androidx.emoji2:emoji2:1.2.0] C:\Users\84910\.gradle\caches\transforms-3\856dc3989dd4f0b856d425eb1bcc49ac\transformed\emoji2-1.2.0\AndroidManifest.xml:31:17-49
+90            <meta-data
+90-->[androidx.lifecycle:lifecycle-process:2.6.1] C:\Users\84910\.gradle\caches\transforms-3\4fe817a2b7bffd8bf69f2c90de2570c4\transformed\lifecycle-process-2.6.1\AndroidManifest.xml:29:13-31:52
+91                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+91-->[androidx.lifecycle:lifecycle-process:2.6.1] C:\Users\84910\.gradle\caches\transforms-3\4fe817a2b7bffd8bf69f2c90de2570c4\transformed\lifecycle-process-2.6.1\AndroidManifest.xml:30:17-78
+92                android:value="androidx.startup" />
+92-->[androidx.lifecycle:lifecycle-process:2.6.1] C:\Users\84910\.gradle\caches\transforms-3\4fe817a2b7bffd8bf69f2c90de2570c4\transformed\lifecycle-process-2.6.1\AndroidManifest.xml:31:17-49
+93            <meta-data
+93-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:29:13-31:52
+94                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+94-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:30:17-85
+95                android:value="androidx.startup" />
+95-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:31:17-49
+96        </provider>
+97
+98        <service
+98-->[androidx.room:room-runtime:2.6.1] C:\Users\84910\.gradle\caches\transforms-3\98bea35e12d83d480af662108a4d3499\transformed\room-runtime-2.6.1\AndroidManifest.xml:24:9-28:63
+99            android:name="androidx.room.MultiInstanceInvalidationService"
+99-->[androidx.room:room-runtime:2.6.1] C:\Users\84910\.gradle\caches\transforms-3\98bea35e12d83d480af662108a4d3499\transformed\room-runtime-2.6.1\AndroidManifest.xml:25:13-74
+100            android:directBootAware="true"
+100-->[androidx.room:room-runtime:2.6.1] C:\Users\84910\.gradle\caches\transforms-3\98bea35e12d83d480af662108a4d3499\transformed\room-runtime-2.6.1\AndroidManifest.xml:26:13-43
+101            android:exported="false" />
+101-->[androidx.room:room-runtime:2.6.1] C:\Users\84910\.gradle\caches\transforms-3\98bea35e12d83d480af662108a4d3499\transformed\room-runtime-2.6.1\AndroidManifest.xml:27:13-37
+102
+103        <receiver
+103-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:34:9-52:20
+104            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+104-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:35:13-76
+105            android:directBootAware="false"
+105-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:36:13-44
+106            android:enabled="true"
+106-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:37:13-35
+107            android:exported="true"
+107-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:38:13-36
+108            android:permission="android.permission.DUMP" >
+108-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:39:13-57
+109            <intent-filter>
+109-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:40:13-42:29
+110                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+110-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:41:17-91
+110-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:41:25-88
+111            </intent-filter>
+112            <intent-filter>
+112-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:43:13-45:29
+113                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+113-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:44:17-85
+113-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:44:25-82
+114            </intent-filter>
+115            <intent-filter>
+115-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:46:13-48:29
+116                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+116-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:47:17-88
+116-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:47:25-85
+117            </intent-filter>
+118            <intent-filter>
+118-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:49:13-51:29
+119                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+119-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:50:17-95
+119-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\84910\.gradle\caches\transforms-3\298b1b59fe12e9ae289e8f3d9029db4d\transformed\profileinstaller-1.3.0\AndroidManifest.xml:50:25-92
+120            </intent-filter>
+121        </receiver>
+122    </application>
+123
+124</manifest>
