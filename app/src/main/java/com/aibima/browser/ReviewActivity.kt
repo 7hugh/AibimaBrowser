@@ -177,6 +177,13 @@ class ReviewActivity : AppCompatActivity() {
                 text = word.word
                 isClickable = true
                 
+                // 设置Chip大小和样式 - 进一步压缩
+                chipMinHeight = 24f // 进一步压缩高度
+                textSize = 8f // 进一步减小字体
+                setPadding(4, 1, 4, 1) // 进一步减小内边距
+                chipStartPadding = 6f
+                chipEndPadding = 6f
+                
                 val isSkipped = skippedWords.contains(word.word.lowercase())
                 
                 if (isSkipped) {
@@ -373,38 +380,66 @@ English sentence 2 with ___word3___, ___word4___ and ___word5___.
     
     private fun showWordPopup(word: String, translation: String) {
         val currentWord = currentWords.find { it.word.equals(word, ignoreCase = true) }
-        
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(word)
-            .setMessage("释义: ${currentWord?.chinese ?: translation}")
-            .setPositiveButton("🔊 发音") { _, _ -> speakWord(word) }
-            .setNeutralButton("关闭", null)
-            .create()
-        
-        dialog.show()
+        val isImportant = currentWord?.type == WordType.IMPORTANT
+        val isExcluded = currentWord?.type == WordType.EXCLUDED
         
         val buttonPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(50, 20, 50, 20)
+            setPadding(50, 30, 50, 20)
         }
         
-        addColorButton(buttonPanel, "本次跳过", Color.parseColor("#FF9800")) {
+        val messageText = TextView(this).apply {
+            text = "释义: ${currentWord?.chinese ?: translation}"
+            textSize = 16f
+            setPadding(0, 0, 0, 30)
+        }
+        buttonPanel.addView(messageText)
+        
+        var dialog: AlertDialog? = null
+        
+        addColorButton(buttonPanel, "🔊 发音", Color.parseColor("#1a73e8")) {
+            speakWord(word)
+        }
+        
+        addColorButton(buttonPanel, "本次不复习", Color.parseColor("#FF9800")) {
             skippedWords.add(word.lowercase())
-            dialog.dismiss()
-            displayWordTags()
             Toast.makeText(this, "已跳过: $word", Toast.LENGTH_SHORT).show()
+            displayWordTags()
+            dialog?.dismiss()
         }
         
-        addColorButton(buttonPanel, "移出重点", Color.parseColor("#ff6b6b")) {
-            lifecycleScope.launch {
-                wordRepository.markAsNormal(word.lowercase())
-                dialog.dismiss()
-                Toast.makeText(this@ReviewActivity, "已移出重点: $word", Toast.LENGTH_SHORT).show()
-                loadWordsForReview()
+        if (isImportant) {
+            addColorButton(buttonPanel, "取消为重点单词", Color.parseColor("#f44336")) {
+                lifecycleScope.launch {
+                    wordRepository.markAsNormal(word.lowercase())
+                    Toast.makeText(this@ReviewActivity, "已取消重点单词: $word", Toast.LENGTH_SHORT).show()
+                    loadWordsForReview()
+                }
+                dialog?.dismiss()
             }
         }
         
-        dialog.setView(buttonPanel)
+        if (isExcluded) {
+            addColorButton(buttonPanel, "取消为排除单词", Color.parseColor("#4CAF50")) {
+                lifecycleScope.launch {
+                    wordRepository.markAsNormal(word.lowercase())
+                    Toast.makeText(this@ReviewActivity, "已取消排除单词: $word", Toast.LENGTH_SHORT).show()
+                    loadWordsForReview()
+                }
+                dialog?.dismiss()
+            }
+        }
+        
+        addColorButton(buttonPanel, "关闭", Color.parseColor("#9E9E9E")) {
+            dialog?.dismiss()
+        }
+        
+        dialog = AlertDialog.Builder(this)
+            .setTitle(word)
+            .setView(buttonPanel)
+            .create()
+        
+        dialog.show()
     }
     
     private fun addColorButton(parent: LinearLayout, text: String, color: Int, onClick: () -> Unit) {
@@ -424,6 +459,9 @@ English sentence 2 with ___word3___, ___word4___ and ___word5___.
     }
     
     private fun showWordDetailDialog(word: WordEntity) {
+        val isImportant = word.type == WordType.IMPORTANT
+        val isExcluded = word.type == WordType.EXCLUDED
+        
         val dialog = AlertDialog.Builder(this)
             .setTitle(word.word)
             .setMessage("""
@@ -431,8 +469,29 @@ English sentence 2 with ___word3___, ___word4___ and ___word5___.
                 见面次数: ${word.meetCount}
                 上次见面: ${formatTimeAgo(word.lastMeetTime)}
             """.trimIndent())
-            .setPositiveButton("🔊 发音") { _, _ -> speakWord(word.word) }
-            .setNeutralButton("关闭", null)
+            .setPositiveButton(if (isImportant) "🔊 发音\n取消为重点单词" else "🔊 发音") { _, _ -> 
+                speakWord(word.word)
+                if (isImportant) {
+                    lifecycleScope.launch {
+                        wordRepository.markAsNormal(word.word)
+                        Toast.makeText(this@ReviewActivity, "已取消重点单词: ${word.word}", Toast.LENGTH_SHORT).show()
+                        loadCurrentGroup() // 重新加载当前组
+                    }
+                }
+            }
+            .setNeutralButton("本次不复习") { _, _ ->
+                skippedWords.add(word.word.lowercase())
+                Toast.makeText(this, "已跳过: ${word.word}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(if (isExcluded) "取消为排除单词" else "关闭") { _, _ ->
+                if (isExcluded) {
+                    lifecycleScope.launch {
+                        wordRepository.markAsNormal(word.word)
+                        Toast.makeText(this@ReviewActivity, "已取消排除单词: ${word.word}", Toast.LENGTH_SHORT).show()
+                        loadCurrentGroup() // 重新加载当前组
+                    }
+                }
+            }
             .create()
         
         dialog.show()

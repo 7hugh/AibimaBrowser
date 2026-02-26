@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -50,22 +51,24 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:background="@android:color/white"
-        android:layout_marginTop="10dp"
-        android:padding="15dp"
+        android:layout_marginTop="4dp"
+        android:padding="6dp"
         android:elevation="2dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="本组复习重点词汇（按见面时间排序）"
-            android:textSize="12sp"
+            android:textSize="10sp"
             android:textColor="#999" />
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/chipGroupWords"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp" />
+            android:layout_marginTop="3dp"
+            app:chipSpacingVertical="2dp"
+            app:chipSpacingHorizontal="4dp" />
     </LinearLayout>
 
     <ScrollView

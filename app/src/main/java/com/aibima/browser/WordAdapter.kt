@@ -17,6 +17,10 @@ class WordAdapter(
     private val onPlayClick: (WordEntity) -> Unit
 ) : ListAdapter<WordEntity, WordAdapter.WordViewHolder>(WordDiffCallback()) {
 
+    var selectionMode = false
+    private val selectedWords = mutableSetOf<WordEntity>()
+    var onSelectionChanged: ((Int) -> Unit)? = null
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): WordViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_word, parent, false)
@@ -27,7 +31,23 @@ class WordAdapter(
         holder.bind(getItem(position))
     }
 
+    fun enableSelectionMode(enabled: Boolean) {
+        selectionMode = enabled
+        selectedWords.clear()
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(0)
+    }
+
+    fun getSelectedWords(): Set<WordEntity> = selectedWords
+
+    fun clearSelection() {
+        selectedWords.clear()
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(0)
+    }
+
     inner class WordViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        private val cbSelect: android.widget.CheckBox = itemView.findViewById(R.id.cbSelect)
         private val tvWord: TextView = itemView.findViewById(R.id.tvWord)
         private val tvChinese: TextView = itemView.findViewById(R.id.tvChinese)
         private val tvType: TextView = itemView.findViewById(R.id.tvType)
@@ -47,8 +67,31 @@ class WordAdapter(
             tvType.text = typeText
             tvType.setTextColor(typeColor)
 
-            itemView.setOnClickListener { onWordClick(word) }
-            btnPlay.setOnClickListener { onPlayClick(word) }
+            // 处理选择模式
+            cbSelect.visibility = if (selectionMode) android.view.View.VISIBLE else android.view.View.GONE
+            cbSelect.isChecked = selectedWords.contains(word)
+
+            if (selectionMode) {
+                itemView.setOnClickListener {
+                    toggleSelection(word)
+                }
+                cbSelect.setOnClickListener {
+                    toggleSelection(word)
+                }
+            } else {
+                itemView.setOnClickListener { onWordClick(word) }
+                btnPlay.setOnClickListener { onPlayClick(word) }
+            }
+        }
+
+        private fun toggleSelection(word: WordEntity) {
+            if (selectedWords.contains(word)) {
+                selectedWords.remove(word)
+            } else {
+                selectedWords.add(word)
+            }
+            notifyItemChanged(adapterPosition)
+            onSelectionChanged?.invoke(selectedWords.size)
         }
     }
 

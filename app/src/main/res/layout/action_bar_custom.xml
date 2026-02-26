@@ -2,44 +2,105 @@
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="36dp"
     android:orientation="horizontal"
-    android:gravity="center_vertical">
+    android:gravity="center_vertical"
+    android:background="#1a73e8">
 
+    <!-- 收藏按钮 -->
     <TextView
-        android:id="@+id/actionBarTitle"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:text="链接收藏"
-        android:textColor="@android:color/white"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:background="?attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:padding="8dp" />
-
-    <Button
-        android:id="@+id/btnRestore"
+        android:id="@+id/btnCollection"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
-        android:minWidth="48dp"
-        android:text="原"
-        android:textColor="@android:color/white"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_height="wrap_content"
+        android:text="收藏"
+        android:textColor="@android:color/black"
+        android:textSize="16sp"
         android:paddingStart="8dp"
-        android:paddingEnd="8dp" />
+        android:paddingEnd="8dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true" />
 
+    <!-- 弹性空间，将按钮推向中间 -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- 刷新按钮 -->
     <ImageButton
         android:id="@+id/btnRefresh"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="刷新"
         android:src="@android:drawable/ic_menu_rotate"
-        android:tint="@android:color/white" />
+        android:tint="@android:color/black"
+        android:scaleType="centerInside"
+        android:padding="6dp" />
+
+    <!-- 弹性空间 -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- 原按钮 -->
+    <TextView
+        android:id="@+id/btnRestore"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="原"
+        android:textColor="@android:color/black"
+        android:textSize="16sp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true" />
+
+    <!-- 弹性空间 -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- 译按钮 -->
+    <TextView
+        android:id="@+id/btnTranslate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="译"
+        android:textColor="@android:color/black"
+        android:textSize="16sp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true" />
+
+    <!-- 弹性空间，将菜单推向右侧 -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- 三个点菜单按钮 -->
+    <ImageButton
+        android:id="@+id/btnMenu"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="设置"
+        android:src="@android:drawable/ic_menu_more"
+        android:tint="@android:color/black"
+        android:scaleType="centerInside"
+        android:padding="6dp" />
 
 </LinearLayout>

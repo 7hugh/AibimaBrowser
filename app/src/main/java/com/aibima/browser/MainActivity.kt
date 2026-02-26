@@ -3,6 +3,7 @@ package com.aibima.browser
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -21,7 +22,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -30,6 +33,7 @@ import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -45,6 +49,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var progressBar: ProgressBar
+    private lateinit var urlEditText: EditText
     private lateinit var translateService: TranslateService
     private lateinit var linkRepository: LinkRepository
     private lateinit var wordRepository: WordRepository
@@ -71,9 +76,11 @@ class MainActivity : AppCompatActivity() {
 
         webView = findViewById(R.id.webView)
         progressBar = findViewById(R.id.progressBar)
+        urlEditText = findViewById(R.id.urlEditText)
 
         setupActionBar()
         setupWebView()
+        setupUrlBar()
 
         webView.addJavascriptInterface(TranslateBridge(), "aibima")
 
@@ -86,20 +93,30 @@ class MainActivity : AppCompatActivity() {
             val customActionBarView = LayoutInflater.from(this@MainActivity)
                 .inflate(R.layout.action_bar_custom, null)
             
-            val titleView = customActionBarView.findViewById<TextView>(R.id.actionBarTitle)
-            val btnRestore = customActionBarView.findViewById<Button>(R.id.btnRestore)
+            val btnCollection = customActionBarView.findViewById<TextView>(R.id.btnCollection)
             val btnRefresh = customActionBarView.findViewById<ImageButton>(R.id.btnRefresh)
+            val btnRestore = customActionBarView.findViewById<TextView>(R.id.btnRestore)
+            val btnTranslate = customActionBarView.findViewById<TextView>(R.id.btnTranslate)
+            val btnMenu = customActionBarView.findViewById<ImageButton>(R.id.btnMenu)
             
-            titleView.setOnClickListener {
+            btnCollection.setOnClickListener {
                 startActivity(Intent(this@MainActivity, LinkListActivity::class.java))
+            }
+            
+            btnRefresh.setOnClickListener {
+                webView.reload()
             }
             
             btnRestore.setOnClickListener {
                 restorePage()
             }
             
-            btnRefresh.setOnClickListener {
-                webView.reload()
+            btnTranslate.setOnClickListener {
+                triggerTranslation()
+            }
+            
+            btnMenu.setOnClickListener {
+                openOptionsMenu()
             }
             
             customView = customActionBarView
@@ -134,9 +151,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                // 重置脚本注入标记，确保新页面能重新注入脚本
+                isTranslateScriptInjected = false
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 currentUrl = url ?: ""
+                urlEditText.setText(url)
                 injectTranslateScript()
                 isTranslateScriptInjected = true
                 
@@ -146,7 +170,62 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url?.toString()
+                if (url != null) {
+                    // 处理HTTP/HTTPS协议
+                    if (url.startsWith("http://") || url.startsWith("https://")) {
+                        return false
+                    } else {
+                        // 处理其他协议（如snssdk143://）
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, request.url)
+                            startActivity(intent)
+                        } catch (e: Exception) {
+                            // 无法处理的协议，忽略
+                            android.util.Log.e("WEBVIEW", "无法处理的协议: $url", e)
+                        }
+                        return true
+                    }
+                }
                 return false
+            }
+        }
+    }
+
+    private fun setupUrlBar() {
+        urlEditText.setOnEditorActionListener { _, actionId, _ ->
+            val url = urlEditText.text.toString().trim()
+            if (url.isNotEmpty()) {
+                loadUrl(url)
+            }
+            true
+        }
+    }
+
+    private fun loadUrl(url: String) {
+        var finalUrl = url
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            finalUrl = "https://$url"
+        }
+        webView.loadUrl(finalUrl)
+    }
+
+    private fun saveBookmark() {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                linkRepository.addLink(
+                    url = currentUrl,
+                    title = currentTitle,
+                    sourceApp = "手动收藏"
+                )
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, "已添加到链接收藏", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("BOOKMARK", "保存收藏失败", e)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, "保存失败", Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -165,6 +244,7 @@ class MainActivity : AppCompatActivity() {
         concurrency: 5,
         fontSizePercent: 85,
         fontCondensed: true,
+        wordStyles: {},
 
         translatePage: async function() {
             console.log('=== start translate ===');
@@ -303,12 +383,68 @@ class MainActivity : AppCompatActivity() {
             var wrapper = document.createElement('span');
             wrapper.className = 'aibima-translate-wrapper';
             wrapper.dataset.originalText = originalText;
-            wrapper.innerHTML = translatedText;
             
-            this.styleEnglishWords(wrapper);
+            // 先用textContent获取转义后的文本
+            var temp = document.createElement('span');
+            temp.textContent = translatedText;
+            var escapedText = temp.innerHTML;
+            
+            // 替换英文单词为带样式的span
+            escapedText = this.escapeAndStyleWords(escapedText);
+            
+            // 设置innerHTML以应用样式
+            wrapper.innerHTML = escapedText;
             
             textNode.parentNode.replaceChild(wrapper, textNode);
             return wrapper;
+        },
+        
+        escapeAndStyleWords: function(text) {
+            var self = this;
+            
+            var matches = text.match(/\(([a-zA-Z]+)\)/g);
+            if (matches && matches.length > 0) {
+                var words = matches.map(function(m) { 
+                    return m.replace(/[()]/g, ''); 
+                });
+                var uniqueWords = [...new Set(words.map(function(w) { return w.toLowerCase(); }))];
+                
+                // 按单词长度降序排序，优先处理较长的单词
+                uniqueWords.sort(function(a, b) { return b.length - a.length; });
+                
+                uniqueWords.forEach(function(word) {
+                    var regex = new RegExp('([\\u4e00-\\u9fa5]{0,2})\\(' + word + '\\)', 'gi');
+                    var wordId = 'word_' + word.toLowerCase() + '_' + Math.random().toString(36).substr(2, 9);
+                    
+                    // 获取单词颜色
+                    var wordColor = '#1a73e8'; // 默认蓝色
+                    var isExcluded = false;
+                    
+                    if (self.wordStyles && self.wordStyles[word.toLowerCase()]) {
+                        var style = self.wordStyles[word.toLowerCase()];
+                        if (style === 'important') {
+                            wordColor = '#F44336';
+                        } else if (style === 'excluded') {
+                            wordColor = '#4CAF50';
+                            isExcluded = true;
+                        }
+                    }
+                    
+                    // 处理排除单词的显示规则
+                    if (isExcluded) {
+                        text = text.replace(regex, function(match, chineseChars) {
+                            // 保留括号和英文单词，移除前面的汉字
+                            return '(<span id="' + wordId + '" class="aibima-word" data-word="' + word.toLowerCase() + '" onclick="window.aibima.onWordClick(this.dataset.word)" style="cursor:pointer;text-decoration:underline;color:' + wordColor + ';">' + word + '</span>)';
+                        });
+                    } else {
+                        // 正常单词，保留前面的汉字
+                        text = text.replace(regex, function(match, chineseChars) {
+                            return chineseChars + '(<span id="' + wordId + '" class="aibima-word" data-word="' + word.toLowerCase() + '" onclick="window.aibima.onWordClick(this.dataset.word)" style="cursor:pointer;text-decoration:underline;color:' + wordColor + ';">' + word + '</span>)';
+                        });
+                    }
+                });
+            }
+            return text;
         },
 
         styleEnglishWords: function(element) {
@@ -316,15 +452,49 @@ class MainActivity : AppCompatActivity() {
             var walk = function(node) {
                 if (node.nodeType === Node.TEXT_NODE) {
                     var text = node.textContent;
-                    var words = text.match(/[a-zA-Z]+/g);
-                    if (words && words.length > 0) {
-                        var html = text;
+                    // 只匹配括号内的英文单词，如 (why) 中的 why
+                    var matches = text.match(/\(([a-zA-Z]+)\)/g);
+                    if (matches && matches.length > 0) {
+                        // 提取括号内的单词
+                        var words = matches.map(function(m) { 
+                            return m.replace(/[()]/g, ''); 
+                        });
                         var uniqueWords = [...new Set(words.map(function(w) { return w.toLowerCase(); }))];
                         
+                        // 按单词长度降序排序，优先处理较长的单词
+                        uniqueWords.sort(function(a, b) { return b.length - a.length; });
+                        
+                        var html = text;
                         uniqueWords.forEach(function(word) {
-                            var regex = new RegExp('\\\\b(' + word + ')\\\\b', 'gi');
+                            var regex = new RegExp('([\\u4e00-\\u9fa5]{0,2})\\(' + word + '\\)', 'gi');
                             var wordId = 'word_' + word.toLowerCase() + '_' + Math.random().toString(36).substr(2, 9);
-                            html = html.replace(regex, '<span id="' + wordId + '" class="aibima-word" data-word="' + word.toLowerCase() + '" onclick="window.aibima.onWordClick(this.dataset.word)" style="cursor:pointer;">$1</span>');
+                            
+                            // 获取单词颜色
+                            var wordColor = '#1a73e8'; // 默认蓝色
+                            var isExcluded = false;
+                            
+                            if (self.wordStyles && self.wordStyles[word.toLowerCase()]) {
+                                var style = self.wordStyles[word.toLowerCase()];
+                                if (style === 'important') {
+                                    wordColor = '#F44336';
+                                } else if (style === 'excluded') {
+                                    wordColor = '#4CAF50';
+                                    isExcluded = true;
+                                }
+                            }
+                            
+                            // 处理排除单词的显示规则
+                            if (isExcluded) {
+                                html = html.replace(regex, function(match, chineseChars) {
+                                    // 保留括号和英文单词，移除前面的汉字
+                                    return '(<span id="' + wordId + '" class="aibima-word" data-word="' + word.toLowerCase() + '" onclick="window.aibima.onWordClick(this.dataset.word)" style="cursor:pointer;text-decoration:underline;color:' + wordColor + ';">' + word + '</span>)';
+                                });
+                            } else {
+                                // 正常单词，保留前面的汉字
+                                html = html.replace(regex, function(match, chineseChars) {
+                                    return chineseChars + '(<span id="' + wordId + '" class="aibima-word" data-word="' + word.toLowerCase() + '" onclick="window.aibima.onWordClick(this.dataset.word)" style="cursor:pointer;text-decoration:underline;color:' + wordColor + ';">' + word + '</span>)';
+                                });
+                            }
                         });
                         
                         if (html !== text) {
@@ -334,7 +504,8 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 } else if (node.nodeType === Node.ELEMENT_NODE) {
-                    if (node.tagName.toLowerCase() !== 'script' && node.tagName.toLowerCase() !== 'style') {
+                    if (node.tagName.toLowerCase() !== 'script' && node.tagName.toLowerCase() !== 'style' && 
+                        node.className !== 'aibima-word') { // 避免递归处理已添加的单词span
                         Array.from(node.childNodes).forEach(walk);
                     }
                 }
@@ -375,6 +546,7 @@ class MainActivity : AppCompatActivity() {
         },
 
         applyWordStyles: function(wordStyles) {
+            this.wordStyles = wordStyles;
             Object.keys(wordStyles).forEach(function(word) {
                 var style = wordStyles[word];
                 var elements = document.querySelectorAll('[data-word="' + word.toLowerCase() + '"]');
@@ -760,12 +932,18 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isWordExcluded(word: String): Boolean {
-            return false
+            return runBlocking {
+                val wordEntity = wordRepository.getWord(word)
+                wordEntity?.type == WordType.EXCLUDED
+            }
         }
 
         @JavascriptInterface
         fun isWordImportant(word: String): Boolean {
-            return false
+            return runBlocking {
+                val wordEntity = wordRepository.getWord(word)
+                wordEntity?.type == WordType.IMPORTANT
+            }
         }
     }
 }

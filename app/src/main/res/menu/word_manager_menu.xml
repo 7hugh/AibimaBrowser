@@ -3,15 +3,53 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/menu_add_word"
+        android:title="添加单词"
+        android:orderInCategory="1"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_select_mode"
+        android:title="选择模式"
+        android:orderInCategory="2"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_batch_delete"
+        android:title="批量删除"
+        android:orderInCategory="3"
+        app:showAsAction="never"
+        android:visible="false" />
+
+    <item
+        android:id="@+id/menu_cancel_select"
+        android:title="取消选择"
+        android:orderInCategory="4"
+        app:showAsAction="never"
+        android:visible="false" />
+
+    <item
+        android:id="@+id/menu_export_csv"
+        android:title="导出CSV"
+        android:orderInCategory="5"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_import_csv"
+        android:title="导入CSV"
+        android:orderInCategory="6"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/menu_clear_all"
         android:title="清空所有"
-        android:orderInCategory="1"
+        android:orderInCategory="7"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_clear_normal"
         android:title="清空普通单词"
-        android:orderInCategory="2"
+        android:orderInCategory="8"
         app:showAsAction="never" />
 
 </menu>

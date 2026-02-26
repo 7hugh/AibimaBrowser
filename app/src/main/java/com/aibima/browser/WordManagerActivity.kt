@@ -2,6 +2,7 @@ package com.aibima.browser
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.view.*
@@ -18,6 +19,7 @@ import com.aibima.browser.data.WordType
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.io.*
 import java.util.*
 
 class WordManagerActivity : AppCompatActivity() {
@@ -53,6 +55,23 @@ class WordManagerActivity : AppCompatActivity() {
         menuInflater.inflate(R.menu.word_manager_menu, menu)
         return true
     }
+    
+    override fun onPrepareOptionsMenu(menu: Menu?): Boolean {
+        val isSelectionMode = adapter.selectionMode
+        val selectedCount = adapter.getSelectedWords().size
+        
+        menu?.findItem(R.id.menu_add_word)?.isVisible = !isSelectionMode
+        menu?.findItem(R.id.menu_select_mode)?.isVisible = !isSelectionMode
+        menu?.findItem(R.id.menu_export_csv)?.isVisible = !isSelectionMode
+        menu?.findItem(R.id.menu_import_csv)?.isVisible = !isSelectionMode
+        menu?.findItem(R.id.menu_clear_all)?.isVisible = !isSelectionMode
+        menu?.findItem(R.id.menu_clear_normal)?.isVisible = !isSelectionMode
+        
+        menu?.findItem(R.id.menu_batch_delete)?.isVisible = isSelectionMode && selectedCount > 0
+        menu?.findItem(R.id.menu_cancel_select)?.isVisible = isSelectionMode
+        
+        return super.onPrepareOptionsMenu(menu)
+    }
 
     private fun initViews() {
         recyclerView = findViewById(R.id.recyclerViewWords)
@@ -65,6 +84,9 @@ class WordManagerActivity : AppCompatActivity() {
             onWordClick = { word -> showWordDetail(word) },
             onPlayClick = { word -> speakWord(word.word) }
         )
+        adapter.onSelectionChanged = { count ->
+            updateSelectionMenu(count)
+        }
         recyclerView.adapter = adapter
 
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
@@ -266,6 +288,30 @@ class WordManagerActivity : AppCompatActivity() {
                 finish()
                 true
             }
+            R.id.menu_add_word -> {
+                showAddWordDialog()
+                true
+            }
+            R.id.menu_select_mode -> {
+                enterSelectionMode()
+                true
+            }
+            R.id.menu_batch_delete -> {
+                batchDeleteSelected()
+                true
+            }
+            R.id.menu_cancel_select -> {
+                exitSelectionMode()
+                true
+            }
+            R.id.menu_export_csv -> {
+                exportCSV()
+                true
+            }
+            R.id.menu_import_csv -> {
+                importCSV()
+                true
+            }
             R.id.menu_clear_all -> {
                 showClearAllDialog()
                 true
@@ -275,6 +321,209 @@ class WordManagerActivity : AppCompatActivity() {
                 true
             }
             else -> super.onOptionsItemSelected(item)
+        }
+    }
+    
+    private fun showAddWordDialog() {
+        val dialog = android.app.AlertDialog.Builder(this)
+        val inflater = layoutInflater
+        val dialogView = inflater.inflate(android.R.layout.simple_list_item_1, null)
+        
+        val container = android.widget.LinearLayout(this)
+        container.orientation = android.widget.LinearLayout.VERTICAL
+        container.setPadding(50, 20, 50, 20)
+        
+        val etWord = android.widget.EditText(this)
+        etWord.hint = "输入英文单词"
+        etWord.layoutParams = android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            setMargins(0, 0, 0, 16)
+        }
+        container.addView(etWord)
+        
+        val etChinese = android.widget.EditText(this)
+        etChinese.hint = "输入中文释义"
+        etChinese.layoutParams = android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        container.addView(etChinese)
+        
+        dialog.setTitle("添加单词")
+            .setView(container)
+            .setPositiveButton("添加") { _, _ ->
+                val word = etWord.text.toString().trim()
+                val chinese = etChinese.text.toString().trim()
+                
+                if (word.isNotEmpty()) {
+                    lifecycleScope.launch {
+                        val existingWord = wordRepository.getWord(word)
+                        if (existingWord == null) {
+                            wordRepository.addWord(
+                                com.aibima.browser.data.WordEntity(
+                                    word = word,
+                                    chinese = chinese,
+                                    type = com.aibima.browser.data.WordType.NORMAL
+                                )
+                            )
+                            android.widget.Toast.makeText(this@WordManagerActivity, "已添加: $word", android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            android.widget.Toast.makeText(this@WordManagerActivity, "单词已存在: $word", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else {
+                    android.widget.Toast.makeText(this, "请输入单词", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+    
+    private fun enterSelectionMode() {
+        adapter.enableSelectionMode(true)
+        invalidateOptionsMenu()
+    }
+    
+    private fun exitSelectionMode() {
+        adapter.enableSelectionMode(false)
+        invalidateOptionsMenu()
+    }
+    
+    private fun updateSelectionMenu(selectedCount: Int) {
+        invalidateOptionsMenu()
+    }
+    
+    private fun batchDeleteSelected() {
+        val selectedWords = adapter.getSelectedWords()
+        if (selectedWords.isEmpty()) {
+            android.widget.Toast.makeText(this, "请选择要删除的单词", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        
+        android.app.AlertDialog.Builder(this)
+            .setTitle("批量删除")
+            .setMessage("确定要删除选中的 ${selectedWords.size} 个单词吗？")
+            .setPositiveButton("删除") { _, _ ->
+                lifecycleScope.launch {
+                    selectedWords.forEach {word ->
+                        wordRepository.deleteWord(word)
+                    }
+                    android.widget.Toast.makeText(this@WordManagerActivity, "已删除 ${selectedWords.size} 个单词", android.widget.Toast.LENGTH_SHORT).show()
+                    exitSelectionMode()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+    
+    private fun exportCSV() {
+        lifecycleScope.launch {
+            try {
+                val words = allWords
+                
+                if (words.isEmpty()) {
+                    Toast.makeText(this@WordManagerActivity, "暂无单词可导出", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                
+                val csvContent = StringBuilder()
+                csvContent.append("word,chinese,type,meetCount,addTime,lastMeetTime\n")
+                
+                words.forEach { word ->
+                    csvContent.append("${word.word},${word.chinese},${word.type},${word.meetCount},${word.addTime},${word.lastMeetTime ?: 0}\n")
+                }
+                
+                val file = File(externalCacheDir, "words_${System.currentTimeMillis()}.csv")
+                file.writeText(csvContent.toString())
+                
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    this@WordManagerActivity,
+                    "com.aibima.browser.fileprovider",
+                    file
+                )
+                
+                val intent = Intent(Intent.ACTION_SEND)
+                intent.type = "text/csv"
+                intent.putExtra(Intent.EXTRA_STREAM, uri)
+                intent.putExtra(Intent.EXTRA_SUBJECT, "单词表导出")
+                intent.putExtra(Intent.EXTRA_TEXT, "这是从爱比码浏览器导出的单词表")
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(Intent.createChooser(intent, "导出到"))
+                
+            } catch (e: Exception) {
+                android.util.Log.e("EXPORT", "导出CSV失败", e)
+                Toast.makeText(this@WordManagerActivity, "导出失败: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    
+    private fun importCSV() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT)
+        intent.type = "text/csv"
+        intent.addCategory(Intent.CATEGORY_OPENABLE)
+        startActivityForResult(intent, 1001)
+    }
+    
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 1001 && resultCode == RESULT_OK) {
+            data?.data?.let { uri ->
+                lifecycleScope.launch {
+                    try {
+                        val inputStream = contentResolver.openInputStream(uri)
+                        val reader = BufferedReader(InputStreamReader(inputStream))
+                        
+                        var line: String?
+                        var importedCount = 0
+                        var skippedCount = 0
+                        
+                        // 跳过表头
+                        reader.readLine()
+                        
+                        while (reader.readLine().also { line = it } != null) {
+                            val parts = line?.split(",")
+                            if (parts != null && parts.size >= 3) {
+                                val word = parts[0].trim()
+                                val chinese = if (parts.size > 1) parts[1].trim() else ""
+                                val typeStr = if (parts.size > 2) parts[2].trim() else "NORMAL"
+                                
+                                if (word.isNotEmpty()) {
+                                    val type = when (typeStr) {
+                                        "IMPORTANT" -> WordType.IMPORTANT
+                                        "EXCLUDED" -> WordType.EXCLUDED
+                                        else -> WordType.NORMAL
+                                    }
+                                    
+                                    val existingWord = wordRepository.getWord(word)
+                                    if (existingWord == null) {
+                                        wordRepository.addWord(
+                                            WordEntity(
+                                                word = word,
+                                                chinese = chinese,
+                                                type = type
+                                            )
+                                        )
+                                        importedCount++
+                                    } else {
+                                        skippedCount++
+                                    }
+                                }
+                            }
+                        }
+                        
+                        reader.close()
+                        inputStream?.close()
+                        
+                        Toast.makeText(this@WordManagerActivity, "导入完成: 成功 $importedCount, 跳过 $skippedCount", Toast.LENGTH_SHORT).show()
+                        
+                    } catch (e: Exception) {
+                        android.util.Log.e("IMPORT", "导入CSV失败", e)
+                        Toast.makeText(this@WordManagerActivity, "导入失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
         }
     }
     
